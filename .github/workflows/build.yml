@@ -26,7 +26,7 @@ jobs:
         run: |
           xcodegen generate
           python3 scripts/check-resources.py
-          python3 scripts/check-v39.py
+          python3 scripts/check-v40.py
 
       - name: Build for Simulator (компиляция/проверка)
         run: |

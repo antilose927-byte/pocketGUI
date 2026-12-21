@@ -339,6 +339,35 @@ final class MobileGestaltManager {
 
     private let lock = NSRecursiveLock()
 
+    /// Доступ к SystemGroup: сначала worse_query через App Group, при отказе
+    /// containermanagerd (код -5, -1 и т. п., например у непереподписанного IPA)
+    /// автоматически используется резервный маршрут hotd0g через PhotosFileProvider.
+    private func withSystemGroupAccess<T>(
+        onLog: (String) -> Void,
+        body: (String) throws -> T
+    ) throws -> T {
+        do {
+            return try WorseQueryEngine.withAccess(target: Self.cachesDirectory) { path in
+                onLog("Доступ worse_query к SystemGroup получен.")
+                return try body(path)
+            }
+        } catch let error as WorseQueryError {
+            // Пробуем hotd0g при любом отказе worse_query, включая -255:
+            // песочница может скрывать существующий путь SystemGroup, а
+            // резервный маршрут сам проверит наличие и доступ.
+            onLog("worse_query не сработал: \(error.localizedDescription)")
+            onLog("Пробую резервный доступ hotd0g к SystemGroup (PhotosFileProvider)…")
+            return try Hotd0gEngine.withAccess(
+                path: Self.cachesDirectory,
+                createDir: false,
+                requireWritable: true
+            ) { path in
+                onLog("Доступ hotd0g к SystemGroup подтверждён.")
+                return try body(path)
+            }
+        }
+    }
+
     private var toolsDirectoryURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -453,8 +482,7 @@ final class MobileGestaltManager {
         lock.lock()
         defer { lock.unlock() }
 
-        return try WorseQueryEngine.withAccess(target: Self.cachesDirectory) { _ in
-            onLog("Доступ worse_query к SystemGroup получен.")
+        return try withSystemGroupAccess(onLog: onLog) { _ in
             let data = try loadCurrentFile()
             let dict = try parsePlist(data)
             guard let cacheExtra = dict["CacheExtra"] as? [String: Any] else {
@@ -515,8 +543,7 @@ final class MobileGestaltManager {
             emit("Internal Features: применяю CacheData-патч. Высокий риск!")
         }
 
-        return try WorseQueryEngine.withAccess(target: Self.cachesDirectory) { _ in
-            emit("Доступ worse_query к SystemGroup получен.")
+        return try withSystemGroupAccess(onLog: emit) { _ in
             let currentData = try loadCurrentFile()
             let currentDict = try parsePlist(currentData)
             guard let currentExtra = currentDict["CacheExtra"] as? [String: Any] else {
@@ -910,8 +937,7 @@ final class MobileGestaltManager {
             onLog(line)
         }
 
-        try WorseQueryEngine.withAccess(target: Self.cachesDirectory) { _ in
-            emit("Доступ worse_query к SystemGroup получен.")
+        try withSystemGroupAccess(onLog: emit) { _ in
             // Не смешивать fallback с live rewrite и не маскировать несовпадение чтения.
             // Staging + replace не переписывает живой кэш по частям при неудачном readback.
             try PlistFileWriter.writeAtomic(backup, to: Self.plistPath)

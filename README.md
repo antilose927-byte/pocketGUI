@@ -1,3 +1,19 @@
+# PocketForge / TendiesMaker v40 — резервный доступ к MobileGestalt через hotd0g (iOS 27.0–27.2.1)
+
+На iOS 27.0 (24A437) при открытии Tweaks подготовка падала с ошибкой `containermanagerd не вернул контейнер App Group (код -5). Проверено оба набора флагов…`, поэтому твики нельзя было применить. Код `-5` возвращается в `wq_acquire`, когда `container_query_get_single_result` не дал результата. До этого проверка `containerURLForSecurityApplicationGroupIdentifier` уже прошла, а символическая ссылка `Caches` была установлена. Поэтому без журнала устройства нельзя утверждать, что причина только в подписи IPA, и одна лишь переподпись не гарантирует исправление.
+
+Исправление: `MobileGestaltManager` теперь получает доступ к `.../Library/Caches` через общий помощник `withSystemGroupAccess`. Сначала он пробует `worse_query`; при любом отказе (`WorseQueryError`, включая `-5`, `-6`, `-1` и `-255`) автоматически переходит на уже встроенный движок `hotd0g` (PhotosFileProvider → маршрут Shortcuts), которому App Group не нужна. В `Hotd0gShim.m` добавлен обход из дерева PhotosFileProvider к `/private/var/containers/Shared/SystemGroup` (шесть уровней `..`), а в `Hotd0gEngine.swift` этот корень разрешён. Загрузка, применение и откат MobileGestalt используют новый помощник; при недоступной App Group экран Tweaks показывает предупреждение о включённом резервном доступе.
+
+Версия **2.8.4**, сборка **40**. Все исправления v39–v37 сохранены: отсутствие неподдерживаемого `wifiSearching` в API/UI Hotd0g, сверка `HG_NUM`/`HG_READ` со структурами, escaping-сигнатура `runBackground`, корректный `project.yml` для XcodeGen 2.49.1, device-only линковка/встраивание `libxpf.dylib`/`libgrabkernel2.dylib`, simulator-safe заглушки `LaraBridge.m`, исключения kexploit для симулятора, восстановленные заголовки, исправления `LaraBetaView`/`LaraVarCleanBridge`.
+
+Добавлен `scripts/check-v40.py` (проверки v39 + использование резервного помощника в load/apply/revert, маршрут hotd0g к SystemGroup, отсутствие пропуска fallback при `-255`, предупреждение в Tweaks), подключён в `codemagic.yaml` и `.github/workflows/build.yml`.
+
+Проверено статически: YAML, `check-v40.py`, `check-resources.py`, `check-runtime-integrity.py`, `check-v34.py`, `test_gestalt_tree.py`, синтаксис Swift-файлов (tree-sitter), манифест и ZIP. Нативная сборка Xcode/Codemagic, XCTest и реальный запуск резервного маршрута на iOS 27.0–27.2.1 здесь не выполнялись — это остаётся проверить на устройстве.
+
+Файл: `PocketForge-v40-source.zip`. Загрузи СОДЕРЖИМОЕ архива в корень репозитория с заменой файлов и пересобери. Подробности: `UPDATE-v40.md`.
+
+---
+
 # PocketForge / TendiesMaker v39 — исправление сборки iOS Simulator (Hotd0g / wifiSearching)
 
 Исправлена ошибка компиляции Objective-C на стадии **Build for iOS Simulator**, полученная из реального лога Codemagic:

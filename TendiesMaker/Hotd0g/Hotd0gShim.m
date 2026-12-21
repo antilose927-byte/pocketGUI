@@ -1623,6 +1623,7 @@ NSDictionary *hd_photos_grant(NSString *path) {
     NSString *mediaRoot = @"/private/var/mobile/Media";
     NSString *libraryRoot = @"/private/var/mobile/Library";
     NSString *containersRoot = @"/private/var/mobile/Containers";
+    NSString *systemGroupRoot = @"/private/var/containers/Shared/SystemGroup";
     NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
     if (!gProxy) hd_connect();
     NSData *carrier = nil;
@@ -1648,9 +1649,15 @@ NSDictionary *hd_photos_grant(NSString *path) {
         item = @"../../../..";
     } else if ([canonical hasPrefix:[containersRoot stringByAppendingString:@"/"]]) {
         item = [@"../../../../" stringByAppendingString:[canonical substringFromIndex:containersRoot.length + 1]];
+    } else if ([canonical isEqualToString:systemGroupRoot]) {
+        // Шесть уровней вверх выходят из .../mobile/Containers к /private/var,
+        // затем заходим в отдельный каталог containers/Shared/SystemGroup (MobileGestalt).
+        item = @"../../../../../../containers/Shared/SystemGroup";
+    } else if ([canonical hasPrefix:[systemGroupRoot stringByAppendingString:@"/"]]) {
+        item = [@"../../../../../../containers/Shared/SystemGroup" stringByAppendingString:[canonical substringFromIndex:systemGroupRoot.length]];
     } else {
         return @{ @"ok": @NO, @"stage": @"unsupported",
-                  @"error": @"path must be under /private/var/mobile, Media, Library or Containers" };
+                  @"error": @"path must be under /private/var/mobile, Media, Library, Containers or Shared/SystemGroup" };
     }
 
     NSMutableDictionary *result = [TraversalResolve(carrier, blob, item, canonical) mutableCopy];

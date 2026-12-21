@@ -350,8 +350,8 @@ struct TweaksView: View {
             noticeCard(
                 icon: "key.horizontal.fill",
                 tint: .orange,
-                title: "Нет доступа к App Group",
-                text: "Не найдена группа group.com.tendiesmaker.app. При подписи IPA должно быть включено право App Groups (com.apple.security.application-groups) с этой группой. Без него worse_query не получит доступ к SystemGroup."
+                title: "App Group недоступна — включён резервный доступ",
+                text: "worse_query не сможет использовать group.com.tendiesmaker.app (например, если IPA не сохранил право App Groups). Приложение автоматически попробует доступ к SystemGroup через hotd0g (PhotosFileProvider). Для основного маршрута лучше переподписать IPA с App Groups."
             )
         }
         noticeCard(
