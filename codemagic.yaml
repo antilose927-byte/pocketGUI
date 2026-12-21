@@ -35,7 +35,7 @@ workflows:
           set -euo pipefail
           xcodegen generate
           python3 scripts/check-resources.py
-          python3 scripts/check-v38.py
+          python3 scripts/check-v39.py
       - name: "Build for iOS Simulator"
         script: |
           #!/usr/bin/env bash

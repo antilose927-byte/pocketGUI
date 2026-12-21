@@ -473,7 +473,6 @@ struct StatusBarDraftView: View {
             if let on = wiring("raw.cellular") { settings.displayRawGSMSignal = on }
             if let on = wiring("raw.wifi") { settings.displayRawWifiSignal = on }
             if let on = wiring("wifi.warning") { settings.wifiLinkWarning = on }
-            if let on = wiring("wifi.searching") { settings.wifiSearching = on }
             if let on = wiring("sim2.configured") { settings.secondaryCellularConfigured = on }
             if let on = wiring("slow.activity") { settings.slowActivity = on }
         }
@@ -484,7 +483,6 @@ struct StatusBarDraftView: View {
     @AppStorage("draft.statusbar.wiring.raw.cellular") private var rawCellular = false
     @AppStorage("draft.statusbar.wiring.raw.wifi") private var rawWifi = false
     @AppStorage("draft.statusbar.wiring.wifi.warning") private var wifiWarning = false
-    @AppStorage("draft.statusbar.wiring.wifi.searching") private var wifiSearching = false
     @AppStorage("draft.statusbar.wiring.sim2.configured") private var sim2Configured = false
     @AppStorage("draft.statusbar.wiring.slow.activity") private var slowActivityWiring = false
 
@@ -493,7 +491,6 @@ struct StatusBarDraftView: View {
         case "raw.cellular": return rawCellular
         case "raw.wifi": return rawWifi
         case "wifi.warning": return wifiWarning
-        case "wifi.searching": return wifiSearching
         case "sim2.configured": return sim2Configured
         case "slow.activity": return slowActivityWiring
         default: return nil
@@ -634,7 +631,6 @@ struct StatusBarDraftView: View {
                 optionToggle($rawCellular, title: "Сырой сигнал сотовой сети", detail: "displayRawGSMSignal вместо полосок")
                 optionToggle($rawWifi, title: "Сырой сигнал Wi-Fi", detail: "displayRawWifiSignal вместо полосок")
                 optionToggle($wifiWarning, title: "Предупреждение Wi-Fi", detail: "Значок слабого соединения")
-                optionToggle($wifiSearching, title: "Поиск Wi-Fi", detail: "Индикатор поиска сети")
                 optionToggle($sim2Configured, title: "Вторая SIM сконфигурирована", detail: "Показывает слот второй SIM")
                 optionToggle($slowActivityWiring, title: "Медленная активность", detail: "Индикатор фоновой активности")
             }

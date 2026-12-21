@@ -2112,7 +2112,9 @@ NSData * _Nullable hd_statusbar_apply_options(NSData * _Nullable existing, NSDic
     HG_NUM(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal, 0, 1, unsigned int);
     HG_NUM(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal, 0, 1, unsigned int);
     HG_NUM(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning, 0, 1, unsigned int);
-    HG_NUM(@"wifiSearching", overrideWifiSearching, wifiSearching, 0, 1, unsigned int);
+    // wifiSearching exists only as a raw value in HDStatusBarRawData; the
+    // StatusBarOverrideData bitfield layout has no matching override flag,
+    // so this field cannot be overridden safely.
     HG_NUM(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured, 0, 1, unsigned int);
     HG_NUM(@"slowActivity", overrideSlowActivity, slowActivity, 0, 1, unsigned int);
 
@@ -2167,7 +2169,6 @@ NSDictionary<NSString *, id> * _Nullable hd_statusbar_read_options(NSData * _Nul
     HG_READ(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal);
     HG_READ(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal);
     HG_READ(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning);
-    HG_READ(@"wifiSearching", overrideWifiSearching, wifiSearching);
     HG_READ(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured);
     HG_READ(@"slowActivity", overrideSlowActivity, slowActivity);
     #undef HG_READ

@@ -1,31 +1,23 @@
-# PocketForge / TendiesMaker v38 — исправление сборки iOS Simulator (escaping onLog)
+# PocketForge / TendiesMaker v39 — исправление сборки iOS Simulator (Hotd0g / wifiSearching)
 
-Исправлена ошибка компиляции Swift на стадии **Build for iOS Simulator**, полученная из реального лога Codemagic:
+Исправлена ошибка компиляции Objective-C на стадии **Build for iOS Simulator**, полученная из реального лога Codemagic:
 
 ```
-TendiesMaker/Views/DraftToolsView.swift:28: error: passing non-escaping parameter 'log'
-to function expecting an '@escaping' closure
-TendiesMaker/Views/DraftToolsView.swift:40: error: passing non-escaping parameter 'log'
-to function expecting an '@escaping' closure
+TendiesMaker/Hotd0g/Hotd0gShim.m:2115:30: error: no member named 'overrideWifiSearching' in 'HDStatusBarOverrideData'
+TendiesMaker/Hotd0g/Hotd0gShim.m:2170:31: error: no member named 'overrideWifiSearching' in 'HDStatusBarOverrideData'
 ```
 
-Причина: `StatusBarToolModel.runBackground(reconnect:work:)` принимал замыкание `work` с параметром `log` типа `(String) -> Void` (по умолчанию non-escaping). Внутри `work` этот `log` передавался в `StatusBarManager.apply(_:onLog:)` и `restore(onLog:)`, где `onLog` объявлен как `@escaping (String) -> Void`. Компилятор Swift 6 (Xcode 27.2, режим Swift 5) справедливо запрещает передавать non-escaping параметр в `@escaping`-позицию.
+Причина: в бинарном layout `HDStatusBarOverrideData` (порт Nugget) есть только сырое поле `wifiSearching` внутри `HDStatusBarRawData`; отдельного override-бита для него нет. Макросы `HG_NUM` и `HG_READ` в `Hotd0gShim.m` обращались к несуществующему `data.overrideWifiSearching`.
 
-Исправление: тип параметра `work` изменён на
+Исправление: неподдерживаемое поле `wifiSearching` убрано из `hd_statusbar_apply_options`/`hd_statusbar_read_options`, комментария `Hotd0gShim.h`, настроек `StatusBarSettings` и экспериментального UI (`DraftToolsView`). Сырое поле `wifiSearching` в `HDStatusBarRawData` оставлено без изменений, чтобы не менять бинарный формат. Все оставшиеся вызовы `HG_NUM`/`HG_READ` (28 шт.) статически сверены с реальными полями структур.
 
-```swift
-work: @escaping (@escaping (String) -> Void) throws -> StatusBarApplyResult
-```
+Версия **2.8.3**, сборка **39**. Все исправления v38 и v37 сохранены: escaping-сигнатура `runBackground`, корректный `project.yml` для XcodeGen 2.49.1, device-only линковка/встраивание `libxpf.dylib`/`libgrabkernel2.dylib`, simulator-safe заглушки `LaraBridge.m`, исключения kexploit для симулятора, восстановленные заголовки, исправления `LaraBetaView`/`LaraVarCleanBridge`.
 
-Теперь `log` внутри `work` явно escaping, и обе передачи в `StatusBarManager` компилируются. Логика, потоки, UI и поведение Status Bar не менялись.
+Добавлен `scripts/check-v39.py` (проверки v38 + регрессия соответствия полей Hotd0g и отсутствия `wifiSearching` в ObjC/Swift API), подключён в `codemagic.yaml` и `.github/workflows/build.yml`.
 
-Версия **2.8.2**, сборка **38**. Остальные исправления v37 сохранены: корректный `project.yml` для XcodeGen 2.49.1, device-only линковка/встраивание `libxpf.dylib`/`libgrabkernel2.dylib`, simulator-safe заглушки `LaraBridge.m`, исключения kexploit для симулятора, восстановленные заголовки, исправления `LaraBetaView`/`LaraVarCleanBridge`.
+Проверено статически: YAML, `check-v39.py`, `check-resources.py`, `check-runtime-integrity.py`, `check-v34.py`, `test_gestalt_tree.py`, синтаксис всех 69 Swift-файлов (tree-sitter). Полная нативная сборка Xcode/Codemagic, XCTest и запуск на устройстве/симуляторе здесь по-прежнему не выполнялись.
 
-Добавлен `scripts/check-v38.py` (версия/сборка и регрессия на escaping-сигнатуру `runBackground`), подключён в `codemagic.yaml` и `.github/workflows/build.yml` вместо `check-v37.py`.
-
-Проверено статически: YAML, `check-v38.py`, `check-resources.py`, `check-runtime-integrity.py`, `check-v34.py`, `test_gestalt_tree.py`, синтаксис Swift, сигнатура `runBackground` отдельно проверена компилятором Swift (`-typecheck`). Полная нативная сборка Xcode/Codemagic и запуск на устройстве/симуляторе здесь по-прежнему не выполнялись.
-
-Файл: `PocketForge-v38-source.zip`. Загрузи СОДЕРЖИМОЕ архива в корень репозитория с заменой файлов и пересобери. Подробности: `UPDATE-v38.md`.
+Файл: `PocketForge-v39-source.zip`. Загрузи СОДЕРЖИМОЕ архива в корень репозитория с заменой файлов и пересобери. Подробности: `UPDATE-v39.md`.
 
 ---
 
