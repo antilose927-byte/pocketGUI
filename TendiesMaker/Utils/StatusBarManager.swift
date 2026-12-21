@@ -12,6 +12,7 @@ enum StatusBarError: LocalizedError {
     case textTooLong(String, Int)
     case textHasNewline(String)
     case invalidValue(String, String)
+    case unsupportedField(String)
     case writeFailed(String, String)
     case verificationFailed(String)
     case restoreIncomplete([String])
@@ -28,6 +29,8 @@ enum StatusBarError: LocalizedError {
             return "«\(field)»: одна строка, без переносов."
         case .invalidValue(let field, let value):
             return "«\(field)»: недопустимое значение «\(value)»."
+        case .unsupportedField(let field):
+            return "«\(field)» не поддерживается текущим форматом Status Bar. Системный файл не изменён."
         case .writeFailed(let path, let reason):
             return "Ошибка записи «\(path)»: \(reason)"
         case .verificationFailed(let path):
@@ -281,6 +284,7 @@ final class StatusBarManager {
     // MARK: - Валидация полей
 
     func validated(_ raw: StatusBarSettings) throws -> StatusBarSettings {
+        guard raw.wifiSearching == nil else { throw StatusBarError.unsupportedField("Поиск Wi-Fi") }
         var s = raw
         func text(_ field: String?, limit: Int, name: String) throws -> String? {
             guard let field else { return nil }

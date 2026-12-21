@@ -26,6 +26,7 @@ jobs:
         run: |
           xcodegen generate
           python3 scripts/check-resources.py
+          python3 scripts/check-statusbar-layout.py
 
       - name: Build for Simulator (компиляция/проверка)
         run: |

@@ -2058,6 +2058,7 @@ static NSString *HDStatusBarGetText(const char *src, size_t cap) {
 NSData * _Nullable hd_statusbar_apply_options(NSData * _Nullable existing, NSDictionary<NSString *, id> *options) {
     HDStatusBarOverrideData data;
     if (!HDStatusBarLoad(existing, &data)) return nil;
+    if (options[@"wifiSearching"] != nil) return nil;
     id value = nil;
     #define HG_NUM(KEY, FLAG, FIELD, LO, HI, TYPE) do { \
         value = options[KEY]; \
@@ -2112,7 +2113,7 @@ NSData * _Nullable hd_statusbar_apply_options(NSData * _Nullable existing, NSDic
     HG_NUM(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal, 0, 1, unsigned int);
     HG_NUM(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal, 0, 1, unsigned int);
     HG_NUM(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning, 0, 1, unsigned int);
-    HG_NUM(@"wifiSearching", overrideWifiSearching, wifiSearching, 0, 1, unsigned int);
+    // This layout has no override flag for wifiSearching; do not alter its ABI.
     HG_NUM(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured, 0, 1, unsigned int);
     HG_NUM(@"slowActivity", overrideSlowActivity, slowActivity, 0, 1, unsigned int);
 
@@ -2167,7 +2168,7 @@ NSDictionary<NSString *, id> * _Nullable hd_statusbar_read_options(NSData * _Nul
     HG_READ(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal);
     HG_READ(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal);
     HG_READ(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning);
-    HG_READ(@"wifiSearching", overrideWifiSearching, wifiSearching);
+    // wifiSearching cannot be reported as overridden by this layout.
     HG_READ(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured);
     HG_READ(@"slowActivity", overrideSlowActivity, slowActivity);
     #undef HG_READ

@@ -473,7 +473,7 @@ struct StatusBarDraftView: View {
             if let on = wiring("raw.cellular") { settings.displayRawGSMSignal = on }
             if let on = wiring("raw.wifi") { settings.displayRawWifiSignal = on }
             if let on = wiring("wifi.warning") { settings.wifiLinkWarning = on }
-            if let on = wiring("wifi.searching") { settings.wifiSearching = on }
+            // wifiSearching has no override flag in the supported binary layout.
             if let on = wiring("sim2.configured") { settings.secondaryCellularConfigured = on }
             if let on = wiring("slow.activity") { settings.slowActivity = on }
         }
@@ -634,7 +634,9 @@ struct StatusBarDraftView: View {
                 optionToggle($rawCellular, title: "Сырой сигнал сотовой сети", detail: "displayRawGSMSignal вместо полосок")
                 optionToggle($rawWifi, title: "Сырой сигнал Wi-Fi", detail: "displayRawWifiSignal вместо полосок")
                 optionToggle($wifiWarning, title: "Предупреждение Wi-Fi", detail: "Значок слабого соединения")
-                optionToggle($wifiSearching, title: "Поиск Wi-Fi", detail: "Индикатор поиска сети")
+                Toggle("Поиск Wi-Fi", isOn: .constant(false)).disabled(true)
+                Text("Недоступно: в текущем формате Status Bar нет отдельного флага этой настройки.")
+                    .font(.caption).foregroundStyle(.secondary)
                 optionToggle($sim2Configured, title: "Вторая SIM сконфигурирована", detail: "Показывает слот второй SIM")
                 optionToggle($slowActivityWiring, title: "Медленная активность", detail: "Индикатор фоновой активности")
             }
