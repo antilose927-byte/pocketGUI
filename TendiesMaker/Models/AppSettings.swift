@@ -4,6 +4,10 @@ final class AppSettings: ObservableObject {
     @Published var accentHex: String { didSet { defaults.set(accentHex, forKey: "accentHex") } }
     @Published var petEnabled: Bool { didSet { defaults.set(petEnabled, forKey: "petEnabled") } }
     @Published var petGravity: Bool { didSet { defaults.set(petGravity, forKey: "petGravity") } }
+    @Published var petCharacter: String { didSet { defaults.set(petCharacter, forKey: "petCharacter") } }
+    @Published var petAutonomy: Bool { didSet { defaults.set(petAutonomy, forKey: "petAutonomy") } }
+    @Published var petClimb: Bool { didSet { defaults.set(petClimb, forKey: "petClimb") } }
+    @Published var petSwing: Bool { didSet { defaults.set(petSwing, forKey: "petSwing") } }
     @Published var petSize: Double { didSet { defaults.set(petSize, forKey: "petSize") } }
     @Published var backgroundName: String { didSet { defaults.set(backgroundName, forKey: "backgroundName") } }
     @Published var backgroundIsVideo: Bool { didSet { defaults.set(backgroundIsVideo, forKey: "backgroundIsVideo") } }
@@ -15,6 +19,11 @@ final class AppSettings: ObservableObject {
         accentHex = defaults.string(forKey: "accentHex") ?? "#0A84FF"
         petEnabled = defaults.bool(forKey: "petEnabled")
         petGravity = defaults.object(forKey: "petGravity") as? Bool ?? true
+        let savedPet = defaults.string(forKey: "petCharacter") ?? "ghost"
+        petCharacter = PetCompanion(rawValue: savedPet)?.rawValue ?? "ghost"
+        petAutonomy = defaults.object(forKey: "petAutonomy") as? Bool ?? true
+        petClimb = defaults.object(forKey: "petClimb") as? Bool ?? true
+        petSwing = defaults.object(forKey: "petSwing") as? Bool ?? true
         petSize = defaults.object(forKey: "petSize") as? Double ?? 76
         backgroundName = defaults.string(forKey: "backgroundName") ?? ""
         backgroundIsVideo = defaults.bool(forKey: "backgroundIsVideo")

@@ -34,6 +34,8 @@ struct ReferenceHomeView: View {
     @State private var tab: ForgeTab = .home
     @State private var destination: ForgeFeature?
     @State private var query = ""
+    @State private var toolCategory: ForgeToolCategory?
+    @State private var collapsedToolCategories = Set<ForgeToolCategory>()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var displayed: String { model.isEmpty ? DeviceIdentity.detectedName : model }
 
@@ -46,15 +48,22 @@ struct ReferenceHomeView: View {
             }
         }
         .fullScreenCover(item: $destination) { feature in
+            Group {
             switch feature {
+            case .pets:
+                NavigationStack {
+                    PetSettingsView().toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Готово") { destination = nil }
+                        }
+                    }
+                }.forgeFeatureLifecycle()
             case .wallpaper: WallpapersHubView(projects: projects, onClose: { destination = nil }).forgeFeatureLifecycle()
             case .passcode: PasscodeView(onClose: { destination = nil }).forgeFeatureLifecycle()
             case .customDisplay:
                 NavigationStack { CustomDisplayView(onClose: { destination = nil }) }.forgeFeatureLifecycle()
             case .collections:
                 CollectionsView(title: "Каталог обоев", onClose: { destination = nil }).forgeFeatureLifecycle()
-            case .lara:
-                LaraBetaView(onClose: { destination = nil }).forgeFeatureLifecycle()
             case .statusBar:
                 StatusBarDraftView(onClose: { destination = nil }).forgeFeatureLifecycle()
             case .animationSpeed:
@@ -63,8 +72,9 @@ struct ReferenceHomeView: View {
                 TherminalDraftView(onClose: { destination = nil }).forgeFeatureLifecycle()
             case .dynamicIsland:
                 DynamicIslandDraftView(onClose: { destination = nil }).forgeFeatureLifecycle()
-            case .tweaks:
-                TweaksView(onClose: { destination = nil }).forgeFeatureLifecycle()
+            }
+            }.overlay {
+                if settings.petEnabled { PetOverlay().environmentObject(settings).ignoresSafeArea() }
             }
         }
     }
@@ -127,62 +137,121 @@ struct ReferenceHomeView: View {
         }.tint(.white)
     }
 
+    private var toolsAccent: Color { Color(red: 0.12, green: 0.73, blue: 1) }
     private var tools: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text("Инструменты").font(.system(size: 32, weight: .bold)).tracking(-1)
-                            Text("Твоё устройство. Твои настройки.").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        ForgeMark().frame(width: 30, height: 30)
-                    }
+                    Text("Инструменты").font(.system(size: 32, weight: .bold)).tracking(-1)
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                         TextField("Поиск", text: $query).autocorrectionDisabled()
                         if !query.isEmpty {
-                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                                .accessibilityLabel("Очистить поиск")
+                            Button { query = "" } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            }.accessibilityLabel("Очистить поиск")
                         }
-                    }.padding(15).forgeSurface(radius: 18)
-                    LazyVStack(spacing: 12) {
-                        ForEach(filteredFeatures) { feature in
-                            Button { destination = feature } label: {
-                                HStack(spacing: 16) {
-                                    Image(systemName: feature.icon).font(.system(size: 21, weight: .regular)).frame(width: 34)
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(feature.title).font(.system(size: 17, weight: .semibold))
-                                        Text(feature.subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
-                                    }
-                                    Spacer(minLength: 4)
-                                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).forgeSurface()
-                            }.buttonStyle(ForgePressStyle())
-                        }
-                        if filteredFeatures.isEmpty {
-                            ContentUnavailableView.search(text: query)
-                        }
+                    }.padding(.horizontal, 15).padding(.vertical, 12).forgeSurface(radius: 16)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            toolsFilter(nil, title: "Все")
+                            ForEach(ForgeToolCategory.allCases) { category in
+                                toolsFilter(category, title: category.title)
+                            }
+                        }.padding(.vertical, 3)
                     }
-                    NavigationLink { DeviceAppearanceView() } label: {
-                        HStack {
-                            Image(systemName: "iphone").frame(width: 34)
-                            Text("Цвет и модель iPhone").font(.subheadline.weight(.medium))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption)
-                        }.padding(18).forgeSurface()
-                    }.buttonStyle(ForgePressStyle())
-                }.padding(20).padding(.bottom, 24)
+                    ForEach(ForgeToolCategory.allCases) { category in
+                        let features = filteredFeatures.filter { $0.category == category }
+                        if !features.isEmpty { toolsGroup(category, features: features) }
+                    }
+                    if filteredFeatures.isEmpty { ContentUnavailableView.search(text: query) }
+                    if toolCategory == nil && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        NavigationLink { DeviceAppearanceView() } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "iphone").foregroundStyle(toolsAccent).frame(width: 26)
+                                Text("Цвет и модель iPhone").font(.subheadline.weight(.medium))
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                            }.padding(16).forgeSurface(radius: 18)
+                        }.buttonStyle(ForgePressStyle())
+                    }
+                }.padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 28)
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) { dock }
-            .background { forgeBackground }.toolbar(.hidden, for: .navigationBar)
-        }.tint(.white)
+            .background(Color.black).toolbar(.hidden, for: .navigationBar)
+        }.tint(toolsAccent)
     }
+
+    private func toolsFilter(_ category: ForgeToolCategory?, title: String) -> some View {
+        let selected = toolCategory == category
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                toolCategory = category
+            }
+        } label: {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 10)
+                .background {
+                    Capsule().fill(selected ? toolsAccent : Color(white: 0.11))
+                }
+                .overlay(Capsule().strokeBorder(selected ? Color.white.opacity(0.35) : Color.white.opacity(0.1), lineWidth: 1))
+                .shadow(color: selected ? toolsAccent.opacity(0.25) : .clear, radius: 8, y: 2)
+        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func toolsGroup(_ category: ForgeToolCategory, features: [ForgeFeature]) -> some View {
+        let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let expanded = searching || !collapsedToolCategories.contains(category)
+        return VStack(alignment: .leading, spacing: 10) {
+            Button {
+                guard !searching else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    if collapsedToolCategories.contains(category) { collapsedToolCategories.remove(category) }
+                    else { collapsedToolCategories.insert(category) }
+                }
+            } label: {
+                HStack {
+                    Text(category.title).font(.system(size: 18, weight: .semibold))
+                    Text(String(features.count)).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Spacer()
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                }.padding(.horizontal, 2).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityValue(expanded ? "Развёрнуто" : "Свёрнуто")
+            if expanded {
+                VStack(spacing: 0) {
+                    ForEach(features) { feature in
+                        Button { destination = feature } label: {
+                            HStack(spacing: 13) {
+                                Image(systemName: feature.icon).font(.system(size: 21, weight: .regular))
+                                    .foregroundStyle(toolsAccent).frame(width: 28)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(feature.title).font(.system(size: 16, weight: .semibold))
+                                    Text(feature.subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }.padding(.horizontal, 16).padding(.vertical, 15)
+                                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(ForgePressStyle())
+                        if feature.id != features.last?.id {
+                            Divider().overlay(Color.white.opacity(0.035)).padding(.leading, 57)
+                        }
+                    }
+                }.forgeSurface(radius: 19)
+            }
+        }
+    }
+
     private var filteredFeatures: [ForgeFeature] {
-        ForgeFeature.allCases.filter {
-            query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || ($0.title + " " + $0.subtitle).localizedCaseInsensitiveContains(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ForgeFeature.allCases.filter { feature in
+            (toolCategory == nil || feature.category == toolCategory) &&
+            (search.isEmpty || (feature.title + " " + feature.subtitle + " " + feature.category.title)
+                .localizedCaseInsensitiveContains(search))
         }
     }
     private var forgeBackground: some View {
@@ -207,7 +276,7 @@ struct ReferenceHomeView: View {
                         Image(systemName: item.icon).font(.system(size: 17, weight: .medium))
                         Text(item.title).font(.system(size: 10, weight: .medium))
                     }.frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .foregroundStyle(tab == item ? .white : Color(white: 0.55))
+                        .foregroundStyle(tab == item ? (item == .tools ? toolsAccent : .white) : Color(white: 0.55))
                         .background {
                             if tab == item {
                                 ForgeDockSelection().matchedGeometryEffect(id: "dock", in: dockAnimation)
@@ -223,7 +292,7 @@ struct ReferenceHomeView: View {
     @Namespace private var dockAnimation
 }
 
-extension View {
+private extension View {
     func forgeFeatureLifecycle() -> some View {
         modifier(ToolSurfaceLifecycle())
     }
@@ -254,11 +323,31 @@ private enum ForgeTab: String, CaseIterable, Identifiable {
 }
 
 // Add new modules here; both the searchable tools screen and routing use this registry.
-private enum ForgeFeature: String, CaseIterable, Identifiable {
-    case passcode, wallpaper, customDisplay, collections, statusBar, animationSpeed, therminal, dynamicIsland, tweaks, lara
+private enum ForgeToolCategory: String, CaseIterable, Identifiable {
+    case appearance, system, entertainment
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .appearance: return "Оформление"
+        case .system: return "Система"
+        case .entertainment: return "Развлечения"
+        }
+    }
+}
+
+private enum ForgeFeature: String, CaseIterable, Identifiable {
+    case passcode, wallpaper, customDisplay, collections, statusBar, animationSpeed, therminal, dynamicIsland, pets
+    var category: ForgeToolCategory {
+        switch self {
+        case .passcode, .wallpaper, .customDisplay, .collections: return .appearance
+        case .statusBar, .animationSpeed, .therminal, .dynamicIsland: return .system
+        case .pets: return .entertainment
+        }
+    }
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .pets: return "Питомцы"
         case .passcode: return "Код-пароль"
         case .wallpaper: return "Обои .tendies"
         case .customDisplay: return "Custom Display"
@@ -267,12 +356,11 @@ private enum ForgeFeature: String, CaseIterable, Identifiable {
         case .animationSpeed: return "Animation Speed"
         case .therminal: return "Therminal"
         case .dynamicIsland: return "Dynamic Island"
-        case .tweaks: return "Tweaks"
-        case .lara: return "Lara · бета"
         }
     }
     var subtitle: String {
         switch self {
+        case .pets: return "Персонажи, прыжки по карточкам и лазание"
         case .passcode: return "Фото, клавиши и темы экрана пароля"
         case .wallpaper: return "Создание и импорт анимированных обоев"
         case .customDisplay: return "Своя ширина и высота экрана"
@@ -281,12 +369,11 @@ private enum ForgeFeature: String, CaseIterable, Identifiable {
         case .animationSpeed: return "Скорость анимаций открытия и закрытия приложений"
         case .therminal: return "Встроенный терминал: команды и файлы"
         case .dynamicIsland: return "Отключение Dynamic Island"
-        case .tweaks: return "MobileGestalt: Dynamic Island, AOD, Internal и спуфинг"
-        case .lara: return "Lara (бета): DarkSword-функции, только iOS 18"
         }
     }
     var icon: String {
         switch self {
+        case .pets: return "pawprint"
         case .passcode: return "lock"
         case .wallpaper: return "photo.on.rectangle.angled"
         case .customDisplay: return "iphone"
@@ -295,8 +382,6 @@ private enum ForgeFeature: String, CaseIterable, Identifiable {
         case .animationSpeed: return "timer"
         case .therminal: return "terminal"
         case .dynamicIsland: return "capsule.portrait"
-        case .tweaks: return "slider.horizontal.3"
-        case .lara: return "sparkles"
         }
     }
 }

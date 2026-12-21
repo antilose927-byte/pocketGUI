@@ -93,9 +93,12 @@ struct PetOverlay: UIViewRepresentable {
 
     func makeUIView(context: Context) -> ThrowingPetView { ThrowingPetView() }
     func updateUIView(_ view: ThrowingPetView, context: Context) {
-        view.petSize = CGFloat(settings.petSize)
+        view.petSize = CGFloat(max(48, min(140, settings.petSize.isFinite ? settings.petSize : 76)))
+        view.setCompanion(PetCompanion(rawValue: settings.petCharacter) ?? .ghost)
+        view.climbEnabled = settings.petClimb
+        view.swingEnabled = settings.petSwing
         view.gravityEnabled = settings.petGravity
-        view.autoJump = !reduceMotion
+        view.autoJump = settings.petAutonomy && !reduceMotion
         view.setRunning(settings.petEnabled && scenePhase == .active)
     }
     static func dismantleUIView(_ view: ThrowingPetView, coordinator: ()) { view.setRunning(false) }
@@ -105,9 +108,14 @@ final class ThrowingPetView: UIView {
     var petSize: CGFloat = 76
     var gravityEnabled = true
     var autoJump = true
+    var climbEnabled = true
+    var swingEnabled = true
+    private var selectedCompanion: PetCompanion?
+    private var surfaces: [CGRect] = []
+    private var surfaceClock: Double = 0
     private let sprite = UIImageView(image: GhostArtwork.image)
     private let motion = CMMotionManager()
-    private var simulation = PetMotion()
+    private var simulation = PetExplorerMotion()
     private var displayLink: CADisplayLink?
     private var lastTime: CFTimeInterval = 0
     private var dragging = false
@@ -127,18 +135,25 @@ final class ThrowingPetView: UIView {
         super.init(frame: frame)
         backgroundColor = .clear
         sprite.contentMode = .scaleAspectFit
-        sprite.layer.magnificationFilter = .nearest
-        sprite.layer.minificationFilter = .nearest
+        sprite.layer.magnificationFilter = .linear
+        sprite.layer.minificationFilter = .trilinear
         sprite.layer.shadowColor = UIColor.black.cgColor
         sprite.layer.shadowOpacity = 0.25
         sprite.layer.shadowRadius = 8
-        sprite.accessibilityLabel = "Призрак. Перетащи и отпусти, чтобы бросить."
+        sprite.accessibilityLabel = "Питомец. Перетащи и отпусти, чтобы бросить."
         sprite.isAccessibilityElement = true
         addSubview(sprite)
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan(_:))))
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(jump)))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func setCompanion(_ companion: PetCompanion) {
+        guard companion != selectedCompanion else { return }
+        selectedCompanion = companion
+        sprite.image = companion.image
+        sprite.accessibilityLabel = companion.title + ". Нажми для прыжка, перетащи для броска."
+    }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         running && sprite.frame.insetBy(dx: -8, dy: -8).contains(point)
@@ -162,7 +177,7 @@ final class ThrowingPetView: UIView {
                     self.accelerometer = CGVector(dx: a.x, dy: -a.y)
                     if self.gravityEnabled, abs(a.x) + abs(a.y) + abs(a.z) > 3,
                        CACurrentMediaTime() - self.lastShake > 1 {
-                        self.simulation.velocity = CGVector(dx: 300 * a.x, dy: -600)
+                        self.simulation.release(velocity: CGVector(dx: 300 * a.x, dy: -600))
                         self.lastShake = CACurrentMediaTime()
                     }
                 }
@@ -181,7 +196,7 @@ final class ThrowingPetView: UIView {
                                                  bottom: safeAreaInsets.bottom + 8, right: 8))
         guard area.width > petSize, area.height > petSize else { return }
         if !initialized {
-            simulation.position = CGPoint(x: area.midX, y: area.minY + petSize)
+            simulation.physics.position = CGPoint(x: area.midX, y: area.minY + petSize)
             initialized = true
         }
         if !dragging {
@@ -189,16 +204,26 @@ final class ThrowingPetView: UIView {
             let gravity = gravityEnabled ? (tilted
                 ? CGVector(dx: accelerometer.dx * 900, dy: accelerometer.dy * 900)
                 : CGVector(dx: 0, dy: 900)) : CGVector.zero
-            simulation.step(dt: dt, area: area, halfSize: petSize / 2, gravity: gravity,
-                            autoJump: autoJump && gravityEnabled && gravity.dy > 100)
+            surfaceClock += dt
+            if surfaceClock > 0.18 {
+                surfaces = PetPlatformView.surfaces(in: self)
+                surfaceClock = 0
+            }
+            simulation.step(dt: dt, area: area, halfSize: petSize / 2,
+                            platforms: surfaces, gravity: gravity,
+                            autonomous: autoJump && gravityEnabled,
+                            climb: climbEnabled, swing: swingEnabled)
         }
         sprite.bounds = CGRect(x: 0, y: 0, width: petSize, height: petSize)
-        sprite.center = simulation.position
-        sprite.transform = CGAffineTransform(rotationAngle: max(-0.3, min(0.3, simulation.velocity.dx / 1500)))
+        sprite.center = simulation.physics.position
+        let angle = dragging ? CGFloat(0.12) : simulation.angle
+        let breathe = autoJump && !dragging ? 1 + sin(link.timestamp * 3) * 0.018 : 1
+        sprite.transform = CGAffineTransform(rotationAngle: angle)
+            .scaledBy(x: CGFloat(breathe), y: CGFloat(2 - breathe))
     }
 
     @objc private func jump() {
-        simulation.velocity.dy = -650
+        simulation.release(velocity: CGVector(dx: simulation.physics.velocity.dx, dy: -650))
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 
@@ -206,18 +231,18 @@ final class ThrowingPetView: UIView {
         switch gesture.state {
         case .began:
             dragging = true
-            dragStart = simulation.position
-            simulation.velocity = .zero
+            dragStart = simulation.physics.position
+            simulation.release(velocity: .zero)
         case .changed:
             let delta = gesture.translation(in: self)
-            simulation.position = CGPoint(x: max(petSize / 2, min(bounds.width - petSize / 2, dragStart.x + delta.x)),
+            simulation.physics.position = CGPoint(x: max(petSize / 2, min(bounds.width - petSize / 2, dragStart.x + delta.x)),
                 y: max(petSize / 2, min(bounds.height - petSize / 2, dragStart.y + delta.y)))
         case .ended:
             let speed = gesture.velocity(in: self)
-            simulation.velocity = CGVector(dx: max(-1800, min(1800, speed.x)), dy: max(-1800, min(1800, speed.y)))
+            simulation.release(velocity: CGVector(dx: max(-1800, min(1800, speed.x)), dy: max(-1800, min(1800, speed.y))))
             dragging = false
         case .cancelled, .failed:
-            dragging = false; simulation.velocity = .zero
+            dragging = false; simulation.release(velocity: .zero)
         default: break
         }
     }

@@ -28,7 +28,7 @@ struct ForgePressStyle: ButtonStyle {
 
 extension View {
     func forgeSurface(radius: CGFloat = 24) -> some View {
-        self.background {
+        self.background(PetPlatformMarker().allowsHitTesting(false)).background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(LinearGradient(colors: [Color(white: 0.14).opacity(0.96), Color(white: 0.075).opacity(0.96)], startPoint: .topLeading, endPoint: .bottomTrailing))
         }.overlay {

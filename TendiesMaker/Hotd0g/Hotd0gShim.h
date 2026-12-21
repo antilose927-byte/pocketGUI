@@ -84,9 +84,8 @@ BOOL hd_statusbar_is_item_hidden(NSData * _Nullable existing, int index);
 // batteryDetail, time, date, breadcrumb, activity; networkType,
 // secondaryNetworkType, signalBars, secondarySignalBars, wifiBars,
 // batteryCapacity, batteryState, bluetoothBatteryCapacity, bluetoothConnected,
-// displayRawGSMSignal, displayRawWifiSignal, wifiLinkWarning,
+// displayRawGSMSignal, displayRawWifiSignal, wifiLinkWarning, wifiSearching,
 // secondaryCellularConfigured, slowActivity; hiddenItems (NSArray<NSNumber *>).
-// (wifiSearching не поддерживается: в StatusBarOverrideData нет override-бита.)
 // Отсутствующий ключ сбрасывает соответствующий override. nil при ошибке формата.
 NSData * _Nullable hd_statusbar_apply_options(NSData * _Nullable existing, NSDictionary<NSString *, id> *options);
 NSDictionary<NSString *, id> * _Nullable hd_statusbar_read_options(NSData * _Nullable existing);

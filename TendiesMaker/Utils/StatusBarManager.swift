@@ -115,6 +115,7 @@ struct StatusBarSettings: Equatable {
     var displayRawGSMSignal: Bool?
     var displayRawWifiSignal: Bool?
     var wifiLinkWarning: Bool?
+    var wifiSearching: Bool?
     var secondaryCellularConfigured: Bool?
     var slowActivity: Bool?
 
@@ -129,7 +130,7 @@ struct StatusBarSettings: Equatable {
             && secondarySignalBars == nil && wifiBars == nil && batteryCapacity == nil
             && batteryState == nil && bluetoothBatteryCapacity == nil && bluetoothConnected == nil
             && displayRawGSMSignal == nil && displayRawWifiSignal == nil && wifiLinkWarning == nil
-            && secondaryCellularConfigured == nil && slowActivity == nil
+            && wifiSearching == nil && secondaryCellularConfigured == nil && slowActivity == nil
             && hiddenItems.isEmpty
     }
 
@@ -159,6 +160,7 @@ struct StatusBarSettings: Equatable {
         flag(displayRawGSMSignal, "displayRawGSMSignal")
         flag(displayRawWifiSignal, "displayRawWifiSignal")
         flag(wifiLinkWarning, "wifiLinkWarning")
+        flag(wifiSearching, "wifiSearching")
         flag(secondaryCellularConfigured, "secondaryCellularConfigured")
         flag(slowActivity, "slowActivity")
         return options

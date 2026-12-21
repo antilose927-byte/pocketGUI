@@ -12,6 +12,11 @@ struct PasscodeThemeApplyResult {
     var poster: PasscodeWallpaperInstallResult?
     var keypadAttempted = false
     var wallpaperRequested = true
+
+    var keypadThemeAppliedSuccessfully: Bool {
+        keypadAttempted && total > 0 && written == total && failed == 0 &&
+        (keypadError?.isEmpty != false) && (firstError?.isEmpty != false)
+    }
 }
 
 /// Итог восстановления оригиналов.
@@ -41,6 +46,7 @@ final class PasscodeThemeEngine: ObservableObject {
     @Published var errorMessage: String?
     @Published var backupFileCount = 0
     @Published var installedPosterCount = 0
+    @Published private(set) var appliedThemeEvent: UUID? = nil
 
     private let queue = DispatchQueue(label: "com.tendiesmaker.passcode-theme", qos: .userInitiated)
     private let maxLogLines = 120
@@ -205,6 +211,7 @@ final class PasscodeThemeEngine: ObservableObject {
             summaryLine = "Готово: клавиатура \(result.written)/\(result.total) PNG."
         }
         appendLog(summaryLine)
+        if result.keypadThemeAppliedSuccessfully { appliedThemeEvent = UUID() }
     }
 
     private func finishRestore(_ result: PasscodeThemeRestoreResult) {

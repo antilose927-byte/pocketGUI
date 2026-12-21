@@ -1623,7 +1623,6 @@ NSDictionary *hd_photos_grant(NSString *path) {
     NSString *mediaRoot = @"/private/var/mobile/Media";
     NSString *libraryRoot = @"/private/var/mobile/Library";
     NSString *containersRoot = @"/private/var/mobile/Containers";
-    NSString *systemGroupRoot = @"/private/var/containers/Shared/SystemGroup";
     NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
     if (!gProxy) hd_connect();
     NSData *carrier = nil;
@@ -1649,15 +1648,9 @@ NSDictionary *hd_photos_grant(NSString *path) {
         item = @"../../../..";
     } else if ([canonical hasPrefix:[containersRoot stringByAppendingString:@"/"]]) {
         item = [@"../../../../" stringByAppendingString:[canonical substringFromIndex:containersRoot.length + 1]];
-    } else if ([canonical isEqualToString:systemGroupRoot]) {
-        // Шесть уровней вверх выходят из .../mobile/Containers к /private/var,
-        // затем заходим в отдельный каталог containers/Shared/SystemGroup (MobileGestalt).
-        item = @"../../../../../../containers/Shared/SystemGroup";
-    } else if ([canonical hasPrefix:[systemGroupRoot stringByAppendingString:@"/"]]) {
-        item = [@"../../../../../../containers/Shared/SystemGroup" stringByAppendingString:[canonical substringFromIndex:systemGroupRoot.length]];
     } else {
         return @{ @"ok": @NO, @"stage": @"unsupported",
-                  @"error": @"path must be under /private/var/mobile, Media, Library, Containers or Shared/SystemGroup" };
+                  @"error": @"path must be under /private/var/mobile, Media, Library or Containers" };
     }
 
     NSMutableDictionary *result = [TraversalResolve(carrier, blob, item, canonical) mutableCopy];
@@ -2119,9 +2112,7 @@ NSData * _Nullable hd_statusbar_apply_options(NSData * _Nullable existing, NSDic
     HG_NUM(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal, 0, 1, unsigned int);
     HG_NUM(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal, 0, 1, unsigned int);
     HG_NUM(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning, 0, 1, unsigned int);
-    // wifiSearching exists only as a raw value in HDStatusBarRawData; the
-    // StatusBarOverrideData bitfield layout has no matching override flag,
-    // so this field cannot be overridden safely.
+    HG_NUM(@"wifiSearching", overrideWifiSearching, wifiSearching, 0, 1, unsigned int);
     HG_NUM(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured, 0, 1, unsigned int);
     HG_NUM(@"slowActivity", overrideSlowActivity, slowActivity, 0, 1, unsigned int);
 
@@ -2176,6 +2167,7 @@ NSDictionary<NSString *, id> * _Nullable hd_statusbar_read_options(NSData * _Nul
     HG_READ(@"displayRawGSMSignal", overrideDisplayRawGSMSignal, displayRawGSMSignal);
     HG_READ(@"displayRawWifiSignal", overrideDisplayRawWifiSignal, displayRawWifiSignal);
     HG_READ(@"wifiLinkWarning", overrideWifiLinkWarning, wifiLinkWarning);
+    HG_READ(@"wifiSearching", overrideWifiSearching, wifiSearching);
     HG_READ(@"secondaryCellularConfigured", overrideSecondaryCellularConfigured, secondaryCellularConfigured);
     HG_READ(@"slowActivity", overrideSlowActivity, slowActivity);
     #undef HG_READ

@@ -42,9 +42,6 @@ enum Hotd0gEngine {
     private static let privateContainersRoot = "/private/var/mobile/Containers"
     private static let privateMediaRoot = "/private/var/mobile/Media"
     private static let privateLibraryRoot = "/private/var/mobile/Library"
-    /// SystemGroup (MobileGestalt) доступен только резервным маршрутом через
-    /// PhotosFileProvider, когда App Group для worse_query недоступна.
-    private static let privateSystemGroupRoot = "/private/var/containers/Shared/SystemGroup"
     private static let containerMetadataName = ".com.apple.mobile_container_manager.metadata.plist"
 
     static func isSupported(os: (major: Int, minor: Int, patch: Int)) -> Bool {
@@ -301,7 +298,7 @@ enum Hotd0gEngine {
     }
 
     private static func isAllowed(_ canonical: String) -> Bool {
-        [privateContainersRoot, privateMediaRoot, privateLibraryRoot, privateSystemGroupRoot].contains { root in
+        [privateContainersRoot, privateMediaRoot, privateLibraryRoot].contains { root in
             canonical == root || canonical.hasPrefix(root + "/")
         }
     }

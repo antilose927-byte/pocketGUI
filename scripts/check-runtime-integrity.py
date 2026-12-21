@@ -23,13 +23,13 @@ assert "NSSetUncaughtExceptionHandler" in app
 rootview = text("Views/AppRootView.swift")
 assert "GhostArtwork.image" not in rootview
 assert "setCompact(compact)" in rootview
-assert text("Views/ReferenceHomeView.swift").count(".forgeFeatureLifecycle()") >= 10  # 9 routes + embedded Tweaks/Lara
-
-tweaks = text("Views/TweaksView.swift")
-run = tweaks.index("    func apply(inPlaceWrite:")
-tail = tweaks[tweaks.index("    func apply(inPlaceWrite:"):tweaks.index("    func revert()")]
-assert tail.count("guard let self, self.operationID == runID else { return }") == 2
-assert tweaks.count("operationID == runID") == 6
+home = text("Views/ReferenceHomeView.swift")
+assert home.count(".forgeFeatureLifecycle()") == 9
+assert "LaraBetaView" not in home and "TweaksView" not in home
+assert not (root / "Views/LaraBetaView.swift").exists()
+assert not (root / "Views/TweaksView.swift").exists()
+assert not (root / "kexploit").exists()
+assert not (root / "LaraReference").exists()
 
 gestalt = text("Utils/MobileGestaltManager.swift")
 assert "options: [.withoutOverwriting]" in gestalt
@@ -53,4 +53,4 @@ assert "hd_statusbar_apply_options" in shim
 assert "hd_statusbar_read_options" in shim
 assert "HDStatusBarSetText" in shim
 
-print("PASS: source contracts for Hotd0g/Tweaks/lifecycle/backup/StatusBar (not native compilation)")
+print("PASS: source contracts for Hotd0g/lifecycle/backup/StatusBar/module removal (not native compilation)")

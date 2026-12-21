@@ -232,7 +232,7 @@ enum StudioRenderer {
             let rect = CGRect(x: CGFloat(p.column) * layout.cellSize.width, y: CGFloat(p.row) * layout.cellSize.height, width: layout.cellSize.width, height: layout.cellSize.height)
             guard let tile = cg.cropping(to: rect) else { continue }
             let output = UIGraphicsImageRenderer(size: layout.cellSize, format: format).image { c in
-                if !snapshot.unclip { c.cgContext.addEllipse(in: layout.circleRect); c.cgContext.clip() }
+                if snapshot.mode == .circles && !snapshot.unclip { c.cgContext.addEllipse(in: layout.circleRect); c.cgContext.clip() }
                 UIImage(cgImage: tile).draw(in: CGRect(origin: .zero, size: layout.cellSize))
             }
             result[digit] = output.pngData()

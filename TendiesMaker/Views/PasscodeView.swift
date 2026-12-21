@@ -25,6 +25,7 @@ struct PasscodeView: View {
     @State private var confirmRestore = false
     @State private var askLanguage = false
     @State private var restored = false
+    @State private var showApplySuccess = false
     private struct PhotoRequest: Identifiable { let id = UUID(); let digit: String? }
     private struct ShareRequest: Identifiable { let id = UUID(); let url: URL }
     private var busy: Bool { working || loading || engine.isBusy }
@@ -60,6 +61,9 @@ struct PasscodeView: View {
                         loading = false; studio.add(image, digit: request.digit)
                     }
                 }
+                .sheet(isPresented: $showApplySuccess) {
+                    PasscodeApplySuccessSheet()
+                }
                 .sheet(isPresented: $showLayers) { layersSheet }
                 .sheet(isPresented: $showCatalog) { catalogSheet }
                 .sheet(item: $share) { ActivityView(items: [$0.url]) }
@@ -77,6 +81,9 @@ struct PasscodeView: View {
                     Button("Сохранить") { customLanguage = StudioThemeArchive.normalizedLanguage(customLanguage) }
                     Button("Отмена", role: .cancel) { language = "ru" }
                 } message: { Text("Код используется в именах PNG, а язык системных надписей выбирается в настройках iOS.") }
+                .onChange(of: engine.appliedThemeEvent) { _, event in
+                    if event != nil { showApplySuccess = true }
+                }
                 .onChange(of: studio.storageError) { _, value in if let value { message = value } }
                 .onChange(of: language) { _, value in if value == "custom" { askLanguage = true } }
                 .confirmationDialog("Удалить все слои?", isPresented: $confirmDelete, titleVisibility: .visible) {
