@@ -41,7 +41,7 @@ final class StatusBarToolModel: ObservableObject {
         }
     }
 
-    private func runBackground(reconnect: Bool, work: @escaping ((String) -> Void) throws -> StatusBarApplyResult) {
+    private func runBackground(reconnect: Bool, work: @escaping (@escaping (String) -> Void) throws -> StatusBarApplyResult) {
         let log: (String) -> Void = { [weak self] line in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
